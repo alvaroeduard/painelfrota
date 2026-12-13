@@ -16,14 +16,13 @@
                 <i class="fas fa-plus"></i> Novo Veículo
             </button>
         </div>
-    
     </div>
     <div class="card-body">
         <form method="get" class="row g-3 align-items-center mb-4">
-            <div class="col-md-8">
+            <div class="col-md-5">
                 <input type="text" name="placa" class="form-control" placeholder="Pesquisar por placa..." value="{{ request.GET.placa|default:'' }}">
             </div>
-            <div class="col-lg-3 col-md-6">
+            <div class="col-md-3">
                 <select name="status" class="form-select">
                     <option value="">Filtrar por Status...</option>
                     {% for value, display_name in status_choices %}
@@ -38,7 +37,7 @@
         </form>
 
         <div class="table-responsive">
-            <table class="table table-hover table-bordered">
+            <table class="table table-hover table-bordered align-middle">
                 <thead class="table-light">
                     <tr>
                         <th>Prefixo</th>
@@ -57,10 +56,32 @@
                         <td>{{ veiculo.modelo }}</td>
                         <td>{{ veiculo.departamento.sigla }}</td>
                         <td>
-                            {% if veiculo.status == 'Disponível' %}<span class="badge badge-disponivel">{{ veiculo.status }}</span>
-                            {% elif veiculo.status == 'Em Manutenção' %}<span class="badge badge-manutencao">{{ veiculo.status }}</span>
-                            {% elif veiculo.status == 'Indisponível' %}<span class="badge badge-indisponivel">{{ veiculo.status }}</span>
-                            {% endif %}
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                {% if veiculo.status == 'Disponível' %}<span class="badge badge-disponivel">{{ veiculo.status }}</span>
+                                {% elif veiculo.status == 'Em Manutenção' %}<span class="badge badge-manutencao">{{ veiculo.status }}</span>
+                                {% elif veiculo.status == 'Indisponível' %}<span class="badge badge-indisponivel">{{ veiculo.status }}</span>
+                                {% endif %}
+
+                                {% if veiculo.info_tacografo or veiculo.info_aet %}
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% if veiculo.info_tacografo %}
+                                    <span class="badge {{ veiculo.info_tacografo.badge_class }}"
+                                          style="font-size: 0.70rem; cursor: help;"
+                                          title="{{ veiculo.info_tacografo.tooltip }}">
+                                        Tac: {{ veiculo.info_tacografo.label }}
+                                    </span>
+                                    {% endif %}
+
+                                    {% if veiculo.info_aet %}
+                                    <span class="badge {{ veiculo.info_aet.badge_class }}"
+                                          style="font-size: 0.70rem; cursor: help;"
+                                          title="{{ veiculo.info_aet.tooltip }}">
+                                        AET: {{ veiculo.info_aet.label }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
                         </td>
                         <td>
                             <div class="btn-group">
@@ -83,6 +104,7 @@
     </div>
 </div>
 
+<!-- Modal Novo Veículo -->
 <div class="modal fade" id="novoVeiculoModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
@@ -90,13 +112,73 @@
                 {% csrf_token %}
                 <div class="modal-header"><h5 class="modal-title">Novo Veículo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    {% for field in form %}
-                    <div class="mb-3">
-                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}:</label>
-                        {{ field }}
-                        {% if field.errors %}<div class="text-danger">{{ field.errors.as_text }}</div>{% endif %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Prefixo:</label>
+                            {{ form.prefixo }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Placa:</label>
+                            {{ form.placa }}
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Modelo:</label>
+                            {{ form.modelo }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo de Veículo:</label>
+                            {{ form.tipo_veiculo }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Segmento:</label>
+                            {{ form.segmento }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Regional:</label>
+                            {{ form.regional }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Departamento:</label>
+                            {{ form.departamento }}
+                        </div>
                     </div>
-                    {% endfor %}
+
+                    <hr class="my-3">
+                    <h6 class="text-primary mb-3"><i class="fas fa-file-contract"></i> Documentação Obrigatória (Caminhões / Especiais)</h6>
+
+                    <div class="row g-3 align-items-end mb-3">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                {{ form.exige_tacografo }}
+                                <label class="form-check-label fw-bold" for="{{ form.exige_tacografo.id_for_label }}">Exige Tacógrafo</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Vencimento Tacógrafo:</label>
+                            {{ form.vencimento_tacografo }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº Certificado:</label>
+                            {{ form.numero_tacografo }}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                {{ form.exige_aet }}
+                                <label class="form-check-label fw-bold" for="{{ form.exige_aet.id_for_label }}">Exige AET</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Vencimento AET:</label>
+                            {{ form.vencimento_aet }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº da AET:</label>
+                            {{ form.numero_aet }}
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -109,87 +191,159 @@
 
 {% for veiculo in veiculos %}
     {% with manutencao_form=veiculo|get_manutencao_form indisponibilidade_form=veiculo|get_indisponibilidade_form %}
-    
+
+    <!-- Modal Detalhes -->
     <div class="modal fade" id="detalhesVeiculoModal-{{ veiculo.id }}" tabindex="-1">
         <div class="modal-dialog"><div class="modal-content">
             <div class="modal-header"><h5 class="modal-title">Detalhes do Veículo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <p><strong>Prefixo:</strong> {{ veiculo.prefixo }}</p>
+                <p><strong>Prefixo:</strong> {{ veiculo.prefixo|default:"S/PREFIXO" }}</p>
                 <p><strong>Placa:</strong> {{ veiculo.placa }}</p>
                 <p><strong>Modelo:</strong> {{ veiculo.modelo }}</p>
+                <p><strong>Regional:</strong> {{ veiculo.regional.sigla }}</p>
                 <p><strong>Departamento:</strong> {{ veiculo.departamento.nome }} ({{ veiculo.departamento.sigla }})</p>
                 <p><strong>Status:</strong> {{ veiculo.get_status_display }}</p>
+                <hr>
+                <p><strong>Cronotacógrafo:</strong>
+                    {% if veiculo.exige_tacografo %}
+                        Vencimento: {{ veiculo.vencimento_tacografo|date:"d/m/Y"|default:"Não informado" }}
+                        {% if veiculo.numero_tacografo %} (Certificado: {{ veiculo.numero_tacografo }}){% endif %}
+                    {% else %}
+                        Não aplicável
+                    {% endif %}
+                </p>
+                <p><strong>AET:</strong>
+                    {% if veiculo.exige_aet %}
+                        Vencimento: {{ veiculo.vencimento_aet|date:"d/m/Y"|default:"Não informado" }}
+                        {% if veiculo.numero_aet %} (Nº {{ veiculo.numero_aet }}){% endif %}
+                    {% else %}
+                        Não aplicável
+                    {% endif %}
+                </p>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button></div>
         </div></div>
     </div>
 
+    <!-- Modal Editar Veículo -->
     <div class="modal fade" id="editarVeiculoModal-{{ veiculo.id }}" tabindex="-1">
         <div class="modal-dialog modal-lg"><div class="modal-content">
             <form method="post" action="{% url 'editar_veiculo' veiculo.id %}">
                 {% csrf_token %}
-                <div class="modal-header"><h5 class="modal-title">Editar Veículo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header"><h5 class="modal-title">Editar Veículo - {{ veiculo.placa }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                
-                    <div class="mb-3">
-                        <label class="form-label">Prefixo:</label>
-                        <input type="text" name="prefixo" class="form-control" value="{{ veiculo.prefixo }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Placa:</label>
-                        <input type="text" name="placa" class="form-control" value="{{ veiculo.placa }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Modelo:</label>
-                        <select name="modelo" class="form-select" required>
-                            {% for modelo_obj in modelos %}
-                            <option value="{{ modelo_obj.id }}" {% if modelo_obj.id == veiculo.modelo.id %}selected{% endif %}>
-                                {{ modelo_obj.nome }}
-                            </option>
-                            {% endfor %}
-                        </select>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Prefixo:</label>
+                            <input type="text" name="prefixo" class="form-control" value="{{ veiculo.prefixo|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Placa:</label>
+                            <input type="text" name="placa" class="form-control" value="{{ veiculo.placa }}" required>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Modelo:</label>
+                            <select name="modelo" class="form-select" required>
+                                {% for modelo_obj in modelos %}
+                                <option value="{{ modelo_obj.id }}" {% if modelo_obj.id == veiculo.modelo.id %}selected{% endif %}>
+                                    {{ modelo_obj.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo de Veículo:</label>
+                            <select name="tipo_veiculo" class="form-select" required>
+                                {% for value, display_name in tipo_veiculo_choices %}
+                                <option value="{{ value }}" {% if value == veiculo.tipo_veiculo %}selected{% endif %}>
+                                    {{ display_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Segmento:</label>
+                            <select name="segmento" class="form-select" required>
+                                {% for value, display_name in segmento_choices %}
+                                <option value="{{ value }}" {% if value == veiculo.segmento %}selected{% endif %}>
+                                    {{ display_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Regional:</label>
+                            <select name="regional" class="form-select" required>
+                                {% for regional_obj in regionais %}
+                                <option value="{{ regional_obj.id }}" {% if regional_obj.id == veiculo.regional.id %}selected{% endif %}>
+                                    {{ regional_obj.sigla }} - {{ regional_obj.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Departamento:</label>
+                            <select name="departamento" class="form-select" required>
+                                {% for depto in departamentos %}
+                                <option value="{{ depto.id }}" {% if depto.id == veiculo.departamento.id %}selected{% endif %}>{{ depto }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Tipo de Veículo:</label>
-                        <select name="tipo_veiculo" class="form-select" required>
-                            {% for value, display_name in tipo_veiculo_choices %}
-                            <option value="{{ value }}" {% if value == veiculo.tipo_veiculo %}selected{% endif %}>
-                                {{ display_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
+                    <hr class="my-3">
+                    <h6 class="text-primary mb-3"><i class="fas fa-file-contract"></i> Documentação Obrigatória (Caminhões / Especiais)</h6>
+
+                    <div class="row g-3 align-items-end mb-3">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" name="exige_tacografo" class="form-check-input doc-toggle"
+                                       data-target=".tac-fields-{{ veiculo.id }}"
+                                       id="edit-tac-{{ veiculo.id }}" {% if veiculo.exige_tacografo %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="edit-tac-{{ veiculo.id }}">Exige Tacógrafo</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Vencimento Tacógrafo:</label>
+                            <input type="date" name="vencimento_tacografo"
+                                   class="form-control tac-fields-{{ veiculo.id }}"
+                                   value="{{ veiculo.vencimento_tacografo|date:'Y-m-d' }}"
+                                   {% if not veiculo.exige_tacografo %}disabled{% endif %}>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº Certificado:</label>
+                            <input type="text" name="numero_tacografo"
+                                   class="form-control tac-fields-{{ veiculo.id }}"
+                                   value="{{ veiculo.numero_tacografo|default:'' }}"
+                                   placeholder="Opcional"
+                                   {% if not veiculo.exige_tacografo %}disabled{% endif %}>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Segmento:</label>
-                        <select name="segmento" class="form-select" required>
-                            {% for value, display_name in segmento_choices %}
-                            <option value="{{ value }}" {% if value == veiculo.segmento %}selected{% endif %}>
-                                {{ display_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Regional:</label>
-                        <select name="regional" class="form-select" required>
-                            {% for regional_obj in regionais %}
-                            <option value="{{ regional_obj.id }}" {% if regional_obj.id == veiculo.regional.id %}selected{% endif %}>
-                                {{ regional_obj.sigla }} - {{ regional_obj.nome }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Departamento:</label>
-                        <select name="departamento" class="form-select" required>
-                            {% for depto in departamentos %}
-                            <option value="{{ depto.id }}" {% if depto.id == veiculo.departamento.id %}selected{% endif %}>{{ depto }}</option>
-                            {% endfor %}
-                        </select>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" name="exige_aet" class="form-check-input doc-toggle"
+                                       data-target=".aet-fields-{{ veiculo.id }}"
+                                       id="edit-aet-{{ veiculo.id }}" {% if veiculo.exige_aet %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="edit-aet-{{ veiculo.id }}">Exige AET</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Vencimento AET:</label>
+                            <input type="date" name="vencimento_aet"
+                                   class="form-control aet-fields-{{ veiculo.id }}"
+                                   value="{{ veiculo.vencimento_aet|date:'Y-m-d' }}"
+                                   {% if not veiculo.exige_aet %}disabled{% endif %}>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nº da AET:</label>
+                            <input type="text" name="numero_aet"
+                                   class="form-control aet-fields-{{ veiculo.id }}"
+                                   value="{{ veiculo.numero_aet|default:'' }}"
+                                   placeholder="Opcional"
+                                   {% if not veiculo.exige_aet %}disabled{% endif %}>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Salvar Alterações</button></div>
@@ -197,6 +351,7 @@
         </div></div>
     </div>
 
+    <!-- Modal Excluir -->
     <div class="modal fade" id="excluirVeiculoModal-{{ veiculo.id }}" tabindex="-1">
         <div class="modal-dialog"><div class="modal-content">
             <div class="modal-header"><h5 class="modal-title">Confirmar Exclusão</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
@@ -208,6 +363,7 @@
         </div></div>
     </div>
 
+    <!-- Modal Manutenção -->
     <div class="modal fade" id="manutencaoModal-{{ veiculo.id }}" tabindex="-1">
         <div class="modal-dialog modal-lg"><div class="modal-content">
             <form method="post" action="{% url 'gerenciar_manutencao' veiculo.id %}">
@@ -231,7 +387,8 @@
             </form>
         </div></div>
     </div>
-    
+
+    <!-- Modal Indisponível -->
     <div class="modal fade" id="indisponivelModal-{{ veiculo.id }}" tabindex="-1">
         <div class="modal-dialog"><div class="modal-content">
             <form method="post" action="{% url 'gerenciar_indisponibilidade' veiculo.id %}">
@@ -257,5 +414,43 @@
     </div>
     {% endwith %}
 {% endfor %}
+{% endblock %}
 
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Habilita/desabilita campos de data e número nos modais de edição
+    document.querySelectorAll('.doc-toggle').forEach(function (toggle) {
+        toggle.addEventListener('change', function () {
+            const targets = document.querySelectorAll(this.getAttribute('data-target'));
+            targets.forEach(function (input) {
+                input.disabled = !toggle.checked;
+            });
+        });
+    });
+
+    // Controle dos switches no modal Novo Veículo
+    const novoTacCheck = document.getElementById('{{ form.exige_tacografo.id_for_label }}');
+    const novoTacInputs = [
+        document.getElementById('{{ form.vencimento_tacografo.id_for_label }}'),
+        document.getElementById('{{ form.numero_tacografo.id_for_label }}')
+    ];
+    if (novoTacCheck) {
+        const syncNovoTac = () => novoTacInputs.forEach(el => { if (el) el.disabled = !novoTacCheck.checked; });
+        syncNovoTac();
+        novoTacCheck.addEventListener('change', syncNovoTac);
+    }
+
+    const novoAetCheck = document.getElementById('{{ form.exige_aet.id_for_label }}');
+    const novoAetInputs = [
+        document.getElementById('{{ form.vencimento_aet.id_for_label }}'),
+        document.getElementById('{{ form.numero_aet.id_for_label }}')
+    ];
+    if (novoAetCheck) {
+        const syncNovoAet = () => novoAetInputs.forEach(el => { if (el) el.disabled = !novoAetCheck.checked; });
+        syncNovoAet();
+        novoAetCheck.addEventListener('change', syncNovoAet);
+    }
+});
+</script>
 {% endblock %}

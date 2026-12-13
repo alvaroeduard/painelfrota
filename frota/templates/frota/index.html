@@ -58,14 +58,24 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-lg-6 col-md-12">
+
+            <div class="col-lg-3 col-md-6">
+                <select name="doc" class="form-select">
+                    <option value="">Tacógrafo / AET...</option>
+                    <option value="qualquer_alerta" {% if doc_selecionado == 'qualquer_alerta' %}selected{% endif %}>Qualquer pendência / vencendo</option>
+                    <option value="tac_alerta" {% if doc_selecionado == 'tac_alerta' %}selected{% endif %}>Tacógrafo vencido / a vencer</option>
+                    <option value="aet_alerta" {% if doc_selecionado == 'aet_alerta' %}selected{% endif %}>AET vencida / a vencer</option>
+                </select>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
                 <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Pesquisar</button>
                 <a href="{% url 'index' %}" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Limpar</a>
             </div>
         </form>
 
         <div class="table-responsive">
-            <table class="table table-hover table-bordered">
+            <table class="table table-hover table-bordered align-middle">
                 <thead class="table-light">
                     <tr>
                         <th>Prefixo</th>
@@ -89,13 +99,35 @@
                         <td>{{ veiculo.departamento.sigla }}</td>
                         <td>{{ veiculo.regional.sigla }}</td>
                         <td>
-                            {% if veiculo.status == 'Disponível' %}
-                            <span class="badge badge-disponivel">{{ veiculo.status }}</span>
-                            {% elif veiculo.status == 'Em Manutenção' %}
-                            <span class="badge badge-manutencao">{{ veiculo.status }}</span>
-                            {% elif veiculo.status == 'Indisponível' %}
-                            <span class="badge badge-indisponivel">{{ veiculo.status }}</span>
-                            {% endif %}
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                {% if veiculo.status == 'Disponível' %}
+                                <span class="badge badge-disponivel">{{ veiculo.status }}</span>
+                                {% elif veiculo.status == 'Em Manutenção' %}
+                                <span class="badge badge-manutencao">{{ veiculo.status }}</span>
+                                {% elif veiculo.status == 'Indisponível' %}
+                                <span class="badge badge-indisponivel">{{ veiculo.status }}</span>
+                                {% endif %}
+
+                                {% if veiculo.info_tacografo or veiculo.info_aet %}
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% if veiculo.info_tacografo %}
+                                    <span class="badge {{ veiculo.info_tacografo.badge_class }}"
+                                          style="font-size: 0.70rem; cursor: help;"
+                                          title="{{ veiculo.info_tacografo.tooltip }}">
+                                        Tac: {{ veiculo.info_tacografo.label }}
+                                    </span>
+                                    {% endif %}
+
+                                    {% if veiculo.info_aet %}
+                                    <span class="badge {{ veiculo.info_aet.badge_class }}"
+                                          style="font-size: 0.70rem; cursor: help;"
+                                          title="{{ veiculo.info_aet.tooltip }}">
+                                        AET: {{ veiculo.info_aet.label }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
                         </td>
                         <td>{{ veiculo.manutencao.data_previsao_saida|date:'d/m/Y'|default:'N/A' }}</td>
                         <td>
@@ -120,7 +152,8 @@
                                 data-modelo="{{ veiculo.modelo.nome }}"
                                 data-servicos="{{ veiculo.manutencao.servicos }}"
                                 data-oficina="{{ veiculo.manutencao.nome_oficina|default:'N/A' }}"
-                                data-cidade="{{ veiculo.manutencao.cidade_oficina|default:'N/A' }}" data-entrada="{{ veiculo.manutencao.data_entrada|date:'d/m/Y' }}"
+                                data-cidade="{{ veiculo.manutencao.cidade_oficina|default:'N/A' }}"
+                                data-entrada="{{ veiculo.manutencao.data_entrada|date:'d/m/Y' }}"
                                 data-previsao="{{ veiculo.manutencao.data_previsao_saida|date:'d/m/Y'|default:'N/A' }}"
                                 data-os="{{ veiculo.manutencao.numero_os }}"
                                 data-statusos="{{ veiculo.manutencao.status_os }}">
@@ -139,7 +172,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="text-center">Nenhum veículo encontrado.</td>
+                        <td colspan="10" class="text-center">Nenhum veículo encontrado.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -162,7 +195,8 @@
                 <hr>
                 <p><strong>Serviços:</strong> <span id="manut-servicos"></span></p>
                 <p><strong>Oficina:</strong> <span id="manut-oficina"></span></p>
-                <p><strong>Cidade da Oficina:</strong> <span id="manut-cidade"></span></p> <p><strong>Data de Entrada:</strong> <span id="manut-entrada"></span></p>
+                <p><strong>Cidade da Oficina:</strong> <span id="manut-cidade"></span></p>
+                <p><strong>Data de Entrada:</strong> <span id="manut-entrada"></span></p>
                 <p><strong>Previsão de Saída:</strong> <span id="manut-previsao"></span></p>
                 <p><strong>Número da OS/Ticket:</strong> <span id="manut-os"></span></p>
                 <p><strong>Status da OS:</strong> <span id="manut-statusos"></span></p>
@@ -208,7 +242,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('manut-modelo').textContent = button.getAttribute('data-modelo');
             document.getElementById('manut-servicos').textContent = button.getAttribute('data-servicos');
             document.getElementById('manut-oficina').textContent = button.getAttribute('data-oficina');
-            document.getElementById('manut-cidade').textContent = button.getAttribute('data-cidade'); // ADICIONE ESTA LINHA
+            document.getElementById('manut-cidade').textContent = button.getAttribute('data-cidade');
             document.getElementById('manut-entrada').textContent = button.getAttribute('data-entrada');
             document.getElementById('manut-previsao').textContent = button.getAttribute('data-previsao');
             document.getElementById('manut-os').textContent = button.getAttribute('data-os');
